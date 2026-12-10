@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/runtimes/
+*.log
+.tools/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
