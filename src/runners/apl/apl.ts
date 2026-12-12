@@ -169,6 +169,74 @@ export function format(a: Arr): string[] {
   return out;
 }
 
+/**
+ * Boxed display, like Dyalog's `]box on -style=max` and the DISPLAY function. It shows what
+ * plain display hides:
+ *   → ↓   axes of a vector / matrix (⊖ ⌽ when that axis is empty; the prototype is shown)
+ *   ~     the array holds numbers   (bottom edge)
+ *   ─     the array holds characters
+ *   ∊     the array is nested (contains boxes); a box without arrows is an enclosed scalar
+ *   +     the array mixes numbers and characters
+ *   -     under a character scalar, so '1' and 1 look different
+ */
+export function formatBoxed(a: Arr): string[] {
+  if (isSimpleScalar(a)) return boxCell(a.d[0]);
+  if (a.s.length === 0) return drawBox(boxCell(a.d[0]).map((l) => ' ' + l + ' '), [], '∊');
+  const empty = a.d.length === 0;
+  const items = empty ? [protoOf(a)] : a.d;
+  const nested = items.some(isObj);
+  const chars = items.filter((x) => typeof x === 'string').length;
+  const kind = nested ? '∊' : chars === items.length ? '─' : chars === 0 ? '~' : '+';
+  let lines: string[];
+  if (empty) lines = boxCell(items[0]).map((l) => (nested ? ' ' + l + ' ' : l));
+  else if (kind === '~' || kind === '─') lines = format(a);
+  else lines = boxGrid(a, nested);
+  return drawBox(lines, a.s, kind);
+}
+
+/** One item: a box for arrays, the value for a number, and the character over a "-" mark. */
+function boxCell(x: Item): string[] {
+  if (isObj(x)) return formatBoxed(x);
+  if (typeof x === 'number') return [fmtNum(x)];
+  return [x, '-'];
+}
+
+/** Lays out the items of a nested or mixed array, a row of cells per row of the array. */
+function boxGrid(a: Arr, pad: boolean): string[] {
+  const cols = a.s[a.s.length - 1];
+  const rows = a.d.length / cols;
+  const cells = a.d.map(boxCell);
+  const width = Array.from({ length: cols }, (_, c) =>
+    Math.max(...Array.from({ length: rows }, (_, r) => Math.max(...cells[r * cols + c].map((l) => [...l].length)))));
+  const perSlice = a.s.length >= 2 ? a.s[a.s.length - 2] : rows;
+  const out: string[] = [];
+  for (let r = 0; r < rows; r++) {
+    if (r > 0 && a.s.length > 2 && r % perSlice === 0) out.push('');
+    const row = cells.slice(r * cols, (r + 1) * cols);
+    const h = Math.max(...row.map((cl) => cl.length));
+    for (let li = 0; li < h; li++) {
+      const parts = row.map((cl, c) => padTo(cl[li] ?? '', width[c], typeof a.d[r * cols + c] === 'number'));
+      out.push(pad ? ' ' + parts.join(' ') + ' ' : parts.join(' '));
+    }
+  }
+  return out;
+}
+
+/** Draws the frame: axis marks on the top and left edges, the type mark on the bottom edge. */
+function drawBox(lines: string[], shape: number[], kind: string): string[] {
+  const rank = shape.length;
+  const w = Math.max(1, ...lines.map((l) => [...l].length));
+  const body = (lines.length ? lines : ['']).map((l) => padTo(l, w, false));
+  const p = Math.max(1, rank - 1); // one left edge per leading axis
+  const top = rank === 0 ? '─'.repeat(w) : (shape[rank - 1] === 0 ? '⊖' : '→') + '─'.repeat(w - 1);
+  const lead = rank >= 2 ? shape.slice(0, -1).map((n) => (n === 0 ? '⌽' : '↓')).join('') : '│';
+  return [
+    '┌'.repeat(p) + top + '┐',
+    ...body.map((l, i) => (i === 0 ? lead : '│'.repeat(p)) + l + '│'),
+    '└'.repeat(p) + kind + '─'.repeat(w - 1) + '┘',
+  ];
+}
+
 // ───────────────────────────── Scalar functions ─────────────────────────────
 function pervade1(f: (x: number | string) => Item, a: Arr): Arr {
   return arr(a.s, a.d.map((x) => (isObj(x) ? box(pervade1(f, x)) : f(x))));
@@ -1023,12 +1091,32 @@ export class Interpreter {
     });
   }
 
-  print(a: Arr) { this.out.push(...format(a)); }
+  /** Boxed display (`]box on`): shows types, nesting and axes of each result. */
+  boxing = false;
 
-  /** Run a whole program, printing each statement's value like the session does. */
+  print(a: Arr) { this.out.push(...(this.boxing ? formatBoxed(a) : format(a))); }
+
+  /**
+   * Run a whole program, printing each statement's value like the session does.
+   * A line `]box on` / `]box off` (or `]boxing …`) switches boxed display from there on.
+   */
   run(src: string): void {
-    const stmts = parse(tokenize(src));
-    this.runStatements(stmts, this.global, true);
+    let chunk: string[] = [];
+    const flush = () => {
+      if (chunk.length) this.runStatements(parse(tokenize(chunk.join('\n'))), this.global, true);
+      chunk = [];
+    };
+    for (const line of src.split('\n')) {
+      const cmd = /^\s*\]\s*box(?:ing)?\b\s*(\S*)/i.exec(line);
+      if (!cmd) { chunk.push(line); continue; }
+      flush();
+      const arg = cmd[1].toLowerCase();
+      if (arg === 'on' || arg === 'off') {
+        this.out.push(this.boxing ? 'Was ON' : 'Was OFF'); // like Dyalog
+        this.boxing = arg === 'on';
+      } else err('COMMAND ERROR', 'use ]box on or ]box off');
+    }
+    flush();
   }
 
   private runStatements(stmts: Node[][], env: Env, show: boolean): Arr | undefined {
@@ -1419,8 +1507,9 @@ export class Interpreter {
 export interface AplRun { ok: boolean; stdout: string; stderr: string }
 
 /** Run an APL program; returns the session-style output. */
-export function runApl(src: string): AplRun {
+export function runApl(src: string, opts: { boxing?: boolean } = {}): AplRun {
   const it = new Interpreter();
+  it.boxing = !!opts.boxing;
   try {
     it.run(src);
     return { ok: true, stdout: it.out.join('\n'), stderr: '' };

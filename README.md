@@ -14,7 +14,7 @@ All code runs **in the browser, offline**. Each runtime is cached the first time
 
 - **World map:** each region has **100 lessons in 10 chapters**. Every 10th lesson is a boss fight with hearts, and the 100th is the final boss. Clearing a lesson unlocks the next one.
 - **Practice Dojo** (`#/practice`): 30 coding problems (12 easy, 12 medium, 6 hard) outside the courses. Solve each one in APL, Haskell or F#: you write a `solve` function and the app runs it against all the tests.
-- **Sandbox** (`#/sandbox`): a free editor for each language with a few example programs. Nothing is graded, and your code is kept on the device.
+- **Sandbox** (`#/sandbox`): a free editor for each language with a few example programs. Nothing is graded, and your code is kept on the device. For APL, results are shown **boxed** like Dyalog's `]box on`: boxes show axes, nesting and whether an array holds numbers (`~`) or characters, and a `-` under a character marks a character scalar. Turn it off with the switch, or write `]box on` / `]box off` in your code.
 - **Looking back:** during a lesson, the **‹** button next to ✕ shows the steps you already did, with your answers, without having to redo them.
 - **Lesson steps:** explanation cards, multiple choice, *predict the output*, fill in the blanks, Parsons puzzles (drag lines into order, touch friendly) and **real code challenges**. Code challenges are checked by running your program and comparing its output.
 - **Rewards:** XP, player levels, 1–3 stars per lesson, a daily streak with streak freezes, 25 badges, hearts in boss fights, sounds and confetti.

@@ -310,6 +310,13 @@ button.chip { cursor: pointer; }
 .dojo-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .lang-chip { color: var(--accent); }
 .sandbox-output { scroll-margin-bottom: 110px; }
+.sandbox-output pre { white-space: pre; line-height: 1.1; }
+.box-toggle { margin: 10px 0 0; align-items: flex-start; }
+.box-toggle input { margin-top: 2px; flex: none; }
+.box-legend { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.box-legend summary { cursor: pointer; }
+.box-legend ul { margin: 6px 0 0; padding-left: 18px; }
+.box-legend li { margin: 3px 0; }
 .sandbox-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
 .sandbox-examples .filter { font-size: 0.85rem; padding: 4px 12px; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }

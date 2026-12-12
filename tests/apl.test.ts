@@ -164,3 +164,42 @@ describe('APL additions for the longer course', () => {
     ['2⌷3 2⍴⍳6', '3 4'],
   ])('%s', (src, want) => expect(out(src)).toBe(want));
 });
+
+describe('APL boxed display (]box on)', () => {
+  const boxed = (src: string) => {
+    const r = runApl(src, { boxing: true });
+    if (!r.ok) throw new Error(r.stderr);
+    return r.stdout;
+  };
+  it('tells characters from numbers', () => {
+    expect(boxed("'1'")).toBe('1\n-');
+    expect(boxed('1')).toBe('1');
+    expect(boxed("'123'")).toBe('┌→──┐\n│123│\n└───┘');
+    expect(boxed('1 2 3')).toBe('┌→────┐\n│1 2 3│\n└~────┘');
+  });
+  it('shows matrices, higher ranks and empty arrays', () => {
+    expect(boxed('2 3⍴⍳6')).toBe('┌→────┐\n↓1 2 3│\n│4 5 6│\n└~────┘');
+    expect(boxed('2 2 2⍴⍳8')).toBe('┌┌→──┐\n↓↓1 2│\n││3 4│\n││   │\n││5 6│\n││7 8│\n└└~──┘');
+    expect(boxed('⍬')).toBe('┌⊖┐\n│0│\n└~┘');
+  });
+  it('shows nesting, enclosed scalars and mixed arrays', () => {
+    expect(boxed("'abc' (1 2 3) (2 2⍴⍳4)")).toBe([
+      '┌→────────────────────┐',
+      '│ ┌→──┐ ┌→────┐ ┌→──┐ │',
+      '│ │abc│ │1 2 3│ ↓1 2│ │',
+      '│ └───┘ └~────┘ │3 4│ │',
+      '│               └~──┘ │',
+      '└∊────────────────────┘',
+    ].join('\n'));
+    expect(boxed('⊂1 2')).toBe('┌───────┐\n│ ┌→──┐ │\n│ │1 2│ │\n│ └~──┘ │\n└∊──────┘');
+    expect(boxed("'x' 2")).toBe('┌→──┐\n│x 2│\n│-  │\n└+──┘');
+  });
+  it('switches with ]box on / ]box off in the code', () => {
+    expect(out("1 2\n]box on\n1 2\n]box off\n1 2")).toBe('1 2\nWas OFF\n┌→──┐\n│1 2│\n└~──┘\nWas ON\n1 2');
+    expect(fails(']box maybe')).toMatch(/COMMAND ERROR/);
+  });
+  it('shows that ⍕ makes characters, and leaves plain display alone', () => {
+    expect(boxed('⍕1 2 3')).toBe('┌→────┐\n│1 2 3│\n└─────┘');
+    expect(out('⍕1 2 3')).toBe('1 2 3');
+  });
+});

@@ -8,6 +8,7 @@ import { sfx } from '../lib/sound';
 
 const codeKey = (lang: LangId) => `cq-sandbox/${lang}`;
 export const sandboxLang = (): LangId => (localStorage.getItem('cq-sandbox-lang') as LangId) || 'apl';
+const BOXING_KEY = 'cq-apl-boxing';
 
 /** A free playground: write any program in any of the three languages and run it. Nothing is graded. */
 export function Sandbox({ lang, onLang, onBack }: { lang: LangId; onLang: (l: LangId) => void; onBack: () => void }) {
@@ -18,6 +19,8 @@ export function Sandbox({ lang, onLang, onBack }: { lang: LangId; onLang: (l: La
   const [loadMsg, setLoadMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
+  // APL: boxed display (like Dyalog's ]box on), on unless switched off
+  const [boxing, setBoxingState] = useState(() => localStorage.getItem(BOXING_KEY) !== '0');
   const outRef = useRef<HTMLDivElement>(null);
   // Show the output after a run (on a phone it is often below the screen)
   useEffect(() => { if (result) outRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [result]);
@@ -38,13 +41,19 @@ export function Sandbox({ lang, onLang, onBack }: { lang: LangId; onLang: (l: La
     localStorage.setItem(codeKey(lang), c);
   };
 
-  const run = async () => {
+  const run = async (box = boxing) => {
     if (busy || status !== 'ready') return;
     setBusy(true);
-    const r = await runner.run(code);
+    const r = await runner.run(code, { boxing: box });
     setResult(r);
     setBusy(false);
     if (!r.ok) sfx.wrong();
+  };
+
+  const setBoxing = (on: boolean) => {
+    setBoxingState(on);
+    localStorage.setItem(BOXING_KEY, on ? '1' : '0');
+    if (result) run(on); // show the same program the other way
   };
 
   const loadExample = (i: number) => {
@@ -81,10 +90,17 @@ export function Sandbox({ lang, onLang, onBack }: { lang: LangId; onLang: (l: La
         ))}
       </div>
 
-      <Editor lang={lang} value={code} onChange={edit} onRun={run} minLines={Math.max(12, code.split('\n').length + 1)} />
+      <Editor lang={lang} value={code} onChange={edit} onRun={() => run()} minLines={Math.max(12, code.split('\n').length + 1)} />
       {lang === 'apl' && <AplKeyboard />}
+      {lang === 'apl' && (
+        <label class="toggle box-toggle">
+          <input type="checkbox" checked={boxing} onChange={(e) => setBoxing(e.currentTarget.checked)} />
+          <span>Boxed display <span class="muted small">shows types, nesting and axes, like Dyalog's <code>]box on</code></span></span>
+        </label>
+      )}
       <p class="muted small">
         {lang === 'apl' && 'Each line that is not an assignment prints its result. '}
+        {lang === 'apl' && <>You can also write <code>]box on</code> or <code>]box off</code> in your code. </>}
         {lang === 'haskell' && 'Your program needs a main :: IO (). Use print or putStrLn to see results. '}
         {lang === 'fsharp' && 'Use printfn to see results. '}
         {matchMedia('(pointer: fine)').matches && 'Press Ctrl+Enter to run.'}
@@ -103,15 +119,34 @@ export function Sandbox({ lang, onLang, onBack }: { lang: LangId; onLang: (l: La
           <div class="output-head">{result.ok ? 'Output' : '❌ Error'} <span class="muted">· {Math.round(result.ms)} ms</span></div>
           {result.stdout ? <pre>{result.stdout}</pre> : !result.stderr && <p class="muted small">(the program printed nothing)</p>}
           {result.stderr && <pre class="stderr">{result.stderr}</pre>}
+          {lang === 'apl' && (boxing || result.stdout.includes('┌')) && <BoxLegend />}
         </div>
       )}
 
       <div class="check-bar">
         <button class="btn" disabled={busy || !result} onClick={() => setResult(null)}>Clear output</button>
-        <button class="btn primary big" onClick={run} disabled={busy || status !== 'ready'}>
+        <button class="btn primary big" onClick={() => run()} disabled={busy || status !== 'ready'}>
           {busy ? <span class="spinner" /> : '▶'} Run
         </button>
       </div>
     </div>
+  );
+}
+
+/** What the marks on the boxes mean. */
+function BoxLegend() {
+  return (
+    <details class="box-legend">
+      <summary>What do the marks mean?</summary>
+      <ul>
+        <li><code>→</code> on top: a vector axis (the array has a last axis); <code>↓</code> on the left: a leading axis, so a matrix has both</li>
+        <li><code>⊖</code> / <code>⌽</code>: that axis is empty; the box then shows the array's prototype</li>
+        <li><code>~</code> on the bottom edge: numbers · no mark: characters · <code>+</code>: numbers and characters mixed</li>
+        <li><code>∊</code> on the bottom edge: nested, the items are themselves arrays (boxes inside)</li>
+        <li>A box without arrows is an <strong>enclosed scalar</strong>, like <code>⊂1 2 3</code></li>
+        <li><code>-</code> under a single character marks a character scalar, so <code>'1'</code> and <code>1</code> look different</li>
+        <li>A plain number with no box is a simple numeric scalar</li>
+      </ul>
+    </details>
   );
 }

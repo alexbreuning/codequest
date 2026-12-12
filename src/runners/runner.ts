@@ -10,6 +10,12 @@ export interface RunResult {
   ms: number;
 }
 
+/** Options a runtime may support. Others ignore them. */
+export interface RunOptions {
+  /** APL: boxed display of results, like Dyalog's `]box on`. */
+  boxing?: boolean;
+}
+
 export type LoadState = 'idle' | 'loading' | 'ready' | 'failed';
 
 export interface Runner {
@@ -17,7 +23,7 @@ export interface Runner {
   state: LoadState;
   /** Download / warm up the runtime. Safe to call many times. */
   load(onProgress?: (msg: string) => void): Promise<void>;
-  run(code: string): Promise<RunResult>;
+  run(code: string, opts?: RunOptions): Promise<RunResult>;
 }
 
 // (guarded so the pure helpers below can be unit-tested in Node)
