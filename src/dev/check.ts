@@ -9,6 +9,7 @@ import { runners, outputMatches, type LangId, type RunResult } from '../runners'
 import { problems } from '../problems';
 import { parseResults, program, starter } from '../problems/harness';
 import { SANDBOX_EXAMPLES } from '../content/sandbox-examples';
+import { parsonsProgram } from '../levels/parsons-check';
 
 const out = document.getElementById('out')!;
 const log = (s: string) => { out.textContent += s + '\n'; };
@@ -64,10 +65,11 @@ function levelJobs(regionId: LangId): Job[] {
           const r = await run(s.code! + '\n');
           return r.ok ? null : `learn example fails: ${r.stderr}`;
         } });
-      } else if (s.type === 'parsons' && /main|printfn/.test(s.lines.join('\n'))) {
+      } else if (s.type === 'parsons' && (regionId === 'apl' || /main|printfn/.test(s.lines.join('\n') + (s.harness ?? '')))) {
+        // Reordered answers are graded by comparing output with this reference run.
         jobs.push({ id, check: async (run) => {
-          const r = await run(s.lines.join('\n') + '\n');
-          return r.ok ? null : r.stderr;
+          const r = await run(parsonsProgram(s, s.lines));
+          return !r.ok ? r.stderr : r.stdout.trim() ? null : 'prints nothing, so reorderings cannot be compared';
         } });
       } else if (s.type === 'fill' && /main|printfn/.test(s.template)) {
         jobs.push({ id, check: async (run) => {

@@ -133,7 +133,12 @@ button.chip { cursor: pointer; }
   margin: 10px 0 14px; padding: 8px 12px 8px 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
+/* Covers the strip above the sticky header (status bar + gap) so scrolled content doesn't show through. */
+.player::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: calc(8px + env(safe-area-inset-top)); background: var(--bg); z-index: 5; pointer-events: none;
+}
 .player-top .icon-btn { padding: 4px 8px; }
+.parsons-checking { align-self: center; font-size: 0.9rem; }
 .back-step { font-size: 1.8rem; line-height: 1; }
 .back-step:disabled { opacity: 0.3; cursor: default; background: none; }
 .progress { flex: 1; height: 16px; background: var(--card); border-radius: 999px; overflow: hidden; }

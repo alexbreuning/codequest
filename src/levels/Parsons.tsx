@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { Step } from '../content/schema';
+import { runners } from '../runners';
 import { CheckBar, Rich, shuffle, type StepProps } from './common';
+import { checkParsons } from './parsons-check';
 
 /**
  * Parsons puzzle: tap lines to move them into the program, drag to reorder.
  * Works with mouse and touch (pointer events). Keyboard: Alt+↑/↓ moves a line.
+ * Any order that prints the same as the reference order is accepted (see checkParsons).
  */
-export function Parsons({ step, locked, onAnswer }: StepProps<Extract<Step, { type: 'parsons' }>>) {
+export function Parsons({ step, lang, locked, onAnswer }: StepProps<Extract<Step, { type: 'parsons' }>>) {
   const all = useMemo(() => [...step.lines, ...(step.distractors ?? [])], [step]);
   const [pool, setPool] = useState<number[]>(() => {
     let ids = shuffle(all.map((_, i) => i));
@@ -15,13 +18,25 @@ export function Parsons({ step, locked, onAnswer }: StepProps<Extract<Step, { ty
     return ids;
   });
   const [answer, setAnswer] = useState<number[]>([]);
+  const [checking, setChecking] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
   const drag = useRef<{ id: number; startY: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
 
-  const correct = () => answer.length === step.lines.length && answer.every((id, i) => all[id] === step.lines[i]);
-  const toAnswer = (id: number) => { if (locked) return; setPool((p) => p.filter((x) => x !== id)); setAnswer((a) => [...a, id]); };
-  const toPool = (id: number) => { if (locked) return; setAnswer((a) => a.filter((x) => x !== id)); setPool((p) => [...p, id]); };
+  const [verdict, setVerdict] = useState<boolean | null>(null);
+  const check = async () => {
+    if (checking) return;
+    setChecking(true);
+    const runner = runners[lang];
+    const run = async (code: string) => { await runner.load(); return runner.run(code); };
+    const ok = await checkParsons(step, answer.map((id) => all[id]), run);
+    setVerdict(ok);
+    setChecking(false);
+    onAnswer(ok);
+  };
+  const correct = () => verdict === true;
+  const toAnswer = (id: number) => { if (locked || checking) return; setPool((p) => p.filter((x) => x !== id)); setAnswer((a) => [...a, id]); };
+  const toPool = (id: number) => { if (locked || checking) return; setAnswer((a) => a.filter((x) => x !== id)); setPool((p) => [...p, id]); };
   const move = (id: number, delta: number) => setAnswer((a) => {
     const i = a.indexOf(id), j = i + delta;
     if (j < 0 || j >= a.length) return a;
@@ -29,7 +44,7 @@ export function Parsons({ step, locked, onAnswer }: StepProps<Extract<Step, { ty
   });
 
   const onDown = (e: PointerEvent, id: number) => {
-    if (locked) return;
+    if (locked || checking) return;
     drag.current = { id, startY: e.clientY, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -64,7 +79,7 @@ export function Parsons({ step, locked, onAnswer }: StepProps<Extract<Step, { ty
     <div class="step parsons">
       <div class="badge-pill">🧩 Put the lines in order</div>
       <Rich text={step.prompt} />
-      <div class="parsons-label">Your program {answer.length > 1 && !locked && <span class="muted">· drag to reorder, tap to remove</span>}</div>
+      <div class="parsons-label">Your program <span class="muted">· {step.lines.length} lines</span>{answer.length > 1 && !locked && <span class="muted"> · drag to reorder, tap to remove</span>}</div>
       <ol class={`parsons-answer ${locked ? (correct() ? 'right' : 'wrong') : ''}`} ref={listRef}>
         {answer.length === 0 && <li class="placeholder">Tap the lines below to build the program</li>}
         {answer.map((id) => (
@@ -96,11 +111,15 @@ export function Parsons({ step, locked, onAnswer }: StepProps<Extract<Step, { ty
       )}
       {locked && !correct() && (
         <div class="solution">
-          <div class="parsons-label">Correct order</div>
+          <div class="parsons-label">A correct order</div>
           <pre>{step.lines.join('\n')}</pre>
         </div>
       )}
-      {!locked && <CheckBar disabled={answer.length === 0} onCheck={() => onAnswer(correct())} />}
+      {!locked && (
+        <CheckBar disabled={answer.length === 0 || checking} onCheck={check}>
+          {checking && <span class="muted parsons-checking">Running your program…</span>}
+        </CheckBar>
+      )}
     </div>
   );
 }

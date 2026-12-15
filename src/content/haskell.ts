@@ -213,6 +213,7 @@ export const haskell: Region = {
           type: 'parsons',
           prompt: 'Build `fib` with guards. Order matters: the catch-all guard must come last.',
           lines: ['fib :: Int -> Int', 'fib n', '  | n < 2     = n', '  | otherwise = fib (n - 1) + fib (n - 2)'],
+          harness: 'main = print (map fib [0 .. 10])',
         },
         { type: 'fill', prompt: 'Complete `absolute`.', template: 'absolute :: Int -> Int\nabsolute n\n  | n < 0     = ___\n  | ___ = n', blanks: [['negate n', '-n', '(-n)', '0 - n'], ['otherwise', 'True']] },
         {
@@ -365,6 +366,7 @@ export const haskell: Region = {
           prompt: 'Build `size` for a binary tree: the data type, then the signature, then the base case, then the recursive case.',
           lines: ['data Tree = Leaf | Node Tree Int Tree', 'size :: Tree -> Int', 'size Leaf = 0', 'size (Node l _ r) = size l + 1 + size r'],
           distractors: ['size (Node l r) = size l + size r'],
+          harness: 'main = print (size (Node (Node Leaf 1 Leaf) 2 (Node Leaf 3 Leaf)))',
         },
         {
           type: 'code',

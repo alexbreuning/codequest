@@ -86,7 +86,7 @@ export default [
     predict("{(⍵∊⎕A)/⍵}'A-B C'", 'ABC', ['A-B C', 'A B C', 'AB'], 'Only uppercase letters survive.'),
     quiz('Why lowercase **before** filtering with `⎕C ⎕A`?', 'Otherwise the capital letters would be filtered out', ['It is faster', '⎕C also removes spaces', 'It is not needed'], 'The filter only accepts lowercase letters.'),
     predict("{⍵≡⌽⍵}'Abba'", '0', ['1', 'abbA', '2'], '`A` and `a` are different characters.'),
-    parsons('Test whether the sentence is a palindrome when you ignore case and punctuation. It prints `1`.', ["s←'Was it a car or a cat I saw?'", 's←⎕C s', '(s∊⎕C ⎕A)/s', '{⍵≡⌽⍵}(s∊⎕C ⎕A)/s'], ['s←1 ⎕C s']),
+    parsons('Test whether the sentence is a palindrome when you ignore case and punctuation. It prints `1`.', ["s←'Was it a car or a cat I saw?'", 's←⎕C s', 's←(s∊⎕C ⎕A)/s', '{⍵≡⌽⍵}s'], ['s←1 ⎕C s', '{⍵≡⌽⍵}⎕C s']),
     code({ prompt: "Write `pal←{…}` that ignores case and non-letters, then print `pal 'No lemon, no melon'` (`1`).", starter: "pal←{\n  ⍵\n}\npal 'No lemon, no melon'", expected: '1', solution: "pal←{\n  s←⎕C ⍵\n  t←(s∊⎕C ⎕A)/s\n  t≡⌽t\n}\npal 'No lemon, no melon'", hint: 'Lowercase, keep the letters, then compare with the reverse.' }),
   ]),
 

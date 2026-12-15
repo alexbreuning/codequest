@@ -171,6 +171,7 @@ export const fsharp: Region = {
           type: 'parsons',
           prompt: 'Build a recursive list sum. The `match` line comes right after the function header.',
           lines: ['let rec sumList xs =', '    match xs with', '    | [] -> 0', '    | x :: rest -> x + sumList rest'],
+          harness: 'printfn "%d" (sumList [1; 2; 3])',
         },
         {
           type: 'code',

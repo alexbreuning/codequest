@@ -11,7 +11,7 @@ export type Step =
   /** Fill the ___ blanks in a code template. Each blank lists accepted answers. */
   | { type: 'fill'; prompt: string; template: string; blanks: string[][]; explain?: string }
   /** Put the lines in the right order (drag & drop or tap). */
-  | { type: 'parsons'; prompt: string; lines: string[]; distractors?: string[]; explain?: string }
+  | { type: 'parsons'; prompt: string; lines: string[]; distractors?: string[]; harness?: string; explain?: string }
   /** Write real code; it is run and its output compared with `expected`. */
   | {
       type: 'code';

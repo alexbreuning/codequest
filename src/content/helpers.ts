@@ -17,8 +17,9 @@ export const quiz = (prompt: string, right: string, wrong: string[], explain?: s
 export const fill = (prompt: string, template: string, blanks: (string | string[])[], explain?: string): Step =>
   ({ type: 'fill', prompt, template, blanks: blanks.map((b) => (Array.isArray(b) ? b : [b])), explain });
 
-export const parsons = (prompt: string, lines: string[], distractors?: string[], explain?: string): Step =>
-  ({ type: 'parsons', prompt, lines, distractors, explain });
+/** `harness` is appended when the program is run to compare a reordered answer's output. */
+export const parsons = (prompt: string, lines: string[], distractors?: string[], explain?: string, harness?: string): Step =>
+  ({ type: 'parsons', prompt, lines, distractors, explain, harness });
 
 export const code = (c: { prompt: string; starter?: string; expected: string; solution: string; hint?: string; harness?: string; explain?: string }): Step =>
   ({ type: 'code', starter: '', ...c });
